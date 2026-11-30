@@ -7,4 +7,3 @@
 ## Test environments
 
 * local: macOS Sonoma 14.5 (aarch64), R 4.4.3
-* win-builder: R-devel
