@@ -17,3 +17,5 @@ docs
 /doc/
 /Meta/
 inst/doc
+vignettes/*.docx
+vignettes/*.html

@@ -36,18 +36,17 @@ below <- function(x, thresh) {
 # Overview
 
 `stats2data` simulates raw datasets whose summary statistics match reported
-summary statistics (the *targets*). Each module defines an objective, the
-discrepancy between the summary statistics of a candidate dataset and the
-targets, and minimizes it with simulated annealing. A run stops once the best
-objective value falls below the convergence threshold `thresh` or once the
-iteration budget is spent. In this vignette, a run whose best objective value
-is below `thresh` is called *converged*.
-
-Convergence is a statement about the optimization only, that is, the simulated
-summary statistics reproduce the targets to within `thresh`. Many different
-datasets share the same summary statistics, and a simulated dataset is one of
-them. The results below are therefore described in terms of the optimization
-objective values, target-vs-simulated differences, run-to-run variability.
+summary statistics (the *targets*), using the approach described in Lortz et al.
+(2026). The statistics can be univariate summary statistics, ANOVA and 
+multiple linear regression results, for both integer and continuous data. Each 
+module defines an objective, the discrepancy between the summary statistics of 
+a candidate dataset and the targets, and minimizes it with simulated annealing. 
+A run stops once the best objective value falls below the convergence threshold 
+`thresh` or once the iteration budget is spent. A run whose best objective value
+is below `thresh` is called *converged*. Many different datasets share the same 
+summary statistics, and a simulated dataset is one of them. The results below 
+are therefore described in terms of the optimization objective values, 
+target-vs-simulated differences, and run-to-run variability.
 
 The vignette works through four examples:
 
@@ -150,16 +149,16 @@ check_grim(n = 7, target_mean = 3.45, decimals = 2)
 For continuous variables, `optim_vec()` starts from a vector whose mean lies
 within `thresh` of the target mean and anneals the values toward the target
 SD; the moves keep the mean fixed. For integer variables, it draws a
-distribution from SPRITE (Heathers et al., 2018) via `rsprite2` whose mean and
+distribution from SPRITE (Heathers et al., 2018) via `rsprite2`, whose mean and
 SD match the targets at the number of decimals given by `sprite_prec`. The
 objective of each variable is the absolute difference between its simulated
 and target SD.
 
 Both statistics are given to two decimals, so `sprite_prec = c(2, 2)`, and
 `thresh = 0.005` is set to half a unit of the last decimal (both are the
-defaults). The remaining arguments are at their defaults (`max_iter = 5e5`,
-`init_temp = 1e-3`, `cooling_rate = NULL`, i.e. `(max_iter - 10) / max_iter`,
-`max_starts = 3`).
+defaults). The remaining arguments are at their defaults (`max_iter = 5e5`, 
+`max_starts = 3`, `init_temp = 1e-3`, `cooling_rate = NULL`; 
+`cooling_rate = NULL` coincides with `(max_iter - 10) / max_iter`).
 
 ```{r vec-run, results = "hide"}
 set.seed(2026)
@@ -179,7 +178,7 @@ result_vec <- optim_vec(
 `print()` shows the sample size and the best objective value per variable:
 
 ```{r vec-print}
-result_vec
+print(result_vec)
 ```
 
 The best objective values are
@@ -232,7 +231,7 @@ plot_cooling(result_vec)
 
 `plot_fit()` plots the difference between simulated and target statistics.
 With `standardised = FALSE`, the differences are on the original scale; the
-shaded band marks `+/- thresh`. `order = "fit"` sorts the statistics by
+shaded band marks `+/- thresh`; `order = "fit"` sorts the statistics by
 absolute difference.
 
 ```{r vec-fit, fig.alt = "Simulated minus target means and SDs."}
@@ -314,10 +313,10 @@ stopifnot(round(30.5 / (30.5 + df_err), 3) == 0.670)
 For the two effects reported as `F < 1`, the F-statistics are set from the
 reported partial eta squared via `F = eta^2 * df_error / (1 - eta^2)` (one
 numerator degree of freedom). The modules require bounds for the outcome,
-which the study does not report; the range of the reported cell means is
-extended by four times `sqrt(MSE)`, the residual SD implied by the MSE, and
-rounded outward. The summary statistics are encoded in one list of
-`optim_aov()` arguments:
+which the study does not report; therefore these are estimated by extending the 
+reported cell means is extended by four times `sqrt(MSE)`, the residual SD 
+implied by the MSE, and rounded outward. The summary statistics are encoded in 
+one list of `optim_aov()` arguments:
 
 ```{r aov-sumstats}
 F_value_derived <- c(round(ms_f1 / mse, 1), round(eta2 * df_err / (1 - eta2), 3))
@@ -347,9 +346,9 @@ sumstats$range
 ## 2.2 Simulating a dataset
 
 `optim_aov()` is called with its default hyperparameters (`max_iter = 3e4`,
-`thresh = 0.005`, `max_starts = 3`, `init_temp = 1e-3`, `cooling_rate = NULL`,
-i.e. `(max_iter - 10) / max_iter`). The objective is the RMSE between the
-simulated and target F-statistics.
+`thresh = 0.005`, `max_starts = 3`, `init_temp = 1e-3`, `cooling_rate = NULL`; 
+`cooling_rate = NULL` coincides with `(max_iter - 10) / max_iter`). The 
+objective is the RMSE between the simulated and target F-statistics.
 
 ```{r aov-run, results = "hide"}
 set.seed(2026)
@@ -359,7 +358,7 @@ result_aov <- do.call(optim_aov, sumstats)
 ## 2.3 Inspecting the output
 
 ```{r aov-print}
-result_aov
+print(result_aov)
 ```
 
 ```{r aov-summary}
@@ -449,8 +448,8 @@ severity better predict fatigue in `N = 60` patients with obstructive sleep
 apnea. This example uses the statistics reported there:
 
 * means, SDs, and ranges from Table 1;
-* the regression of fatigue on both apnea indices and depressive symptoms
-  (Step 2) from Table 2;
+* the regression of fatigue on both apnea indices and depressive symptoms from 
+Table 2;
 * the correlations of the three predictors with fatigue from the Results
   section.
 
@@ -549,7 +548,7 @@ rounding of the SDs of `Fatigue` (7.3) and `CESD` (11.3) alone leaves the
 All other arguments are `sprite_prec = c(1, 1)` (one reported decimal) and
 the defaults (`weight = 0.5`, `max_iter = 1e5`, `max_starts = 3`,
 `hill_climbs = 1e4`; `init_temp = NULL` is calibrated from the objective
-changes of random swaps, `cooling_rate = NULL` is
+changes of random swaps, `cooling_rate = NULL`, which coincides with 
 `(max_iter - 10) / max_iter`).
 
 ```{r mlr-run, results = "hide"}
@@ -560,7 +559,7 @@ result_mlr <- do.call(optim_mlr, args_mlr)
 ## 3.3 Inspecting the result
 
 ```{r mlr-print}
-result_mlr
+print(result_mlr)
 ```
 
 The best objective value is `r num(result_mlr$best_objective)`, which is
@@ -714,8 +713,8 @@ stream.
 
 To keep the build time of this vignette short, the MLR optimization of
 Section 3 is repeated 10 times with a reduced iteration budget and run
-sequentially (`cores = 1`). For applied use, the default budget and more runs
-are recommended.
+sequentially (`cores = 1`). For applied use, the default budget and more runs 
+(e.g., 400 times) are recommended.
 
 ```{r par-run, results = "hide"}
 result_par <- parallel_optim(
@@ -740,7 +739,7 @@ result_par <- parallel_optim(FUN = optim_mlr, args = args_mlr,
 ## 4.1 Inspecting the parallel output
 
 ```{r par-print}
-result_par
+print(result_par)
 ```
 
 ```{r par-numbers, include = FALSE}
@@ -869,5 +868,9 @@ data, and the R code of the function call, which reproduces the result in R.
 - Bengtsson (2021). https://doi.org/10.32614/RJ-2021-048
 - Brown & Heathers (2017). https://doi.org/10.1177/1948550616673876
 - Heathers, et al. (2018). https://doi.org/10.7287/peerj.preprints.26968v1
+- Lortz, et al. (2026). Simulating
+raw data from reported summary statistics: A non-parametric approach
+[Manuscript submitted for publication]. Faculty of Behavioural and Social 
+Sciences, University of Groningen.
 - Open Science Collaboration (2015). https://doi.org/10.1126/science.aac4716
 - Reynolds & Besner (2008). https://doi.org/10.1037/0278-7393.34.1.50
