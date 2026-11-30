@@ -274,7 +274,7 @@ s2d_sprite_prec_ok <- function(sprite_prec, tg) {
   }
   if (any(sprite_prec < need)) {
     s2d_notify(sprintf(paste(
-      "Reported Decimals (%d, %d) are lower than the decimals of the integer variables'",
+      "Reported Decimals (%s, %s) are lower than the decimals of the integer variables'",
       "means and SDs in the table (%d, %d)."), sprite_prec[1], sprite_prec[2], need[1], need[2]))
     return(FALSE)
   }
