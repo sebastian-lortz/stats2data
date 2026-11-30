@@ -81,10 +81,6 @@ rsconnect::deployApp(
 
 pkgdown::build_site()
 
-renv::install("github::sebastian-lortz/stats2data")
+remotes::install_github("sebastian-lortz/stats2data", force = TRUE)   # not renv::install()
 renv::snapshot(prompt = FALSE)
-rsconnect::deployApp(
-  appName = "stats2data", appTitle = "stats2data",
-  appId = rsconnect::deployments(".")$appID,
-  lint = FALSE, forceUpdate = TRUE
-)
+rsconnect::deployApp(appName = "stats2data", appTitle = "stats2data", lint = FALSE)
