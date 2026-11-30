@@ -27,6 +27,7 @@ Imports:
     ggplot2,
     golem,
     htmltools,
+    markdown,
     progressr,
     Rcpp,
     rhandsontable,
