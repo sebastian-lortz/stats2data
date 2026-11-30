@@ -154,12 +154,14 @@ s2d_sprite_prec_input <- function(ns) {
     id = ns("sprite_prec_box"),
     tags$label(arg_label(
       "Reported Decimals",
-      paste("Decimals to which the means and SDs of the integer variables are reported;",
-            "used by SPRITE. They cannot be lower than the decimals entered in the table."),
+      paste("Decimals to which the means and SDs of the integer variables are reported",
+            "(e.g., 2 for 3.27); used by SPRITE. Enter them as reported: trailing zeros",
+            "(e.g., 1.00) cannot be read from the table. They cannot be lower than the",
+            "decimals entered in the table. Binary variables (range of 1) do not use them."),
       "sprite_prec")),
     fluidRow(
-      column(6, numericInput(ns("sprite_prec_mean"), "Mean", value = 2, min = 0, step = 1)),
-      column(6, numericInput(ns("sprite_prec_sd"),   "SD",   value = 2, min = 0, step = 1))
+      column(6, numericInput(ns("sprite_prec_mean"), "Mean", value = NA, min = 0, step = 1)),
+      column(6, numericInput(ns("sprite_prec_sd"),   "SD",   value = NA, min = 0, step = 1))
     ),
     uiOutput(ns("sprite_prec_note"))
   )
@@ -187,8 +189,19 @@ s2d_decimals <- function(x) {
 }
 
 
+# integer variables that use SPRITE: binary variables (range of 1) are excluded,
+# as in check_sprite_prec()
+s2d_sprite_vars <- function(tg) {
+  width <- if (all(c("range_min", "range_max") %in% names(tg))) {
+    as.numeric(tg$range_max) - as.numeric(tg$range_min)
+  } else {
+    rep(NA_real_, nrow(tg))
+  }
+  (as.logical(tg$integer) %in% TRUE) & !((width <= 1) %in% TRUE)
+}
+
 s2d_sprite_needed <- function(tg) {
-  int <- as.logical(tg$integer) %in% TRUE
+  int <- s2d_sprite_vars(tg)
   if (!any(int)) return(NULL)
   c(mean = max(0L, s2d_decimals(tg$target_mean[int]), na.rm = TRUE),
     sd   = max(0L, s2d_decimals(tg$target_sd[int]),   na.rm = TRUE))
@@ -196,21 +209,23 @@ s2d_sprite_needed <- function(tg) {
 
 
 s2d_sprite_prec_server <- function(input, output, session, targets) {
-  note <- reactiveVal(NULL)
+  note_raise <- reactiveVal(NULL)  # decimals raised to the table decimals
+  note_fill  <- reactiveVal(NULL)  # decimals still to be entered
   output$sprite_prec_note <- renderUI({
-    req(note())
+    msg <- c(note_raise(), note_fill())
+    req(length(msg) > 0)
     tags$div(style = "color: #8a6d3b; font-size: 90%; margin: -6px 0 8px 0;",
-             icon("triangle-exclamation"), note())
+             icon("triangle-exclamation"), paste(msg, collapse = " "))
   })
 
-
-  raise <- function(id, label, needed, what, fill_empty) {
+  is_empty <- function(id) {
     cur <- input[[id]]
-    if (is.null(cur) || is.na(cur)) {
-      if (!fill_empty) return(NULL)
-    } else if (cur >= needed) {
-      return(NULL)
-    }
+    is.null(cur) || is.na(cur)
+  }
+  # an entered value below the table decimals is raised; an empty value is left
+  # empty, because the reported decimals cannot be read from the table
+  raise <- function(id, label, needed, what) {
+    if (is_empty(id) || input[[id]] >= needed) return(NULL)
     updateNumericInput(session, id, value = needed)
     sprintf("%s raised to %d to match the %s of the integer variables in the table.",
             label, needed, what)
@@ -218,22 +233,35 @@ s2d_sprite_prec_server <- function(input, output, session, targets) {
   check <- function(table_edit) {
     need <- s2d_sprite_needed(targets())
     if (is.null(need)) {
-      note(NULL)
+      note_raise(NULL)
+      note_fill(NULL)
       return(invisible())
     }
-    msg <- c(raise("sprite_prec_mean", "Mean decimals", need[["mean"]], "means", table_edit),
-             raise("sprite_prec_sd",   "SD decimals",   need[["sd"]],   "SDs",   table_edit))
-    if (length(msg)) note(paste(msg, collapse = " ")) else if (table_edit) note(NULL)
+    msg <- c(raise("sprite_prec_mean", "Mean decimals", need[["mean"]], "means"),
+             raise("sprite_prec_sd",   "SD decimals",   need[["sd"]],   "SDs"))
+    if (length(msg)) note_raise(paste(msg, collapse = " ")) else if (table_edit) note_raise(NULL)
+    note_fill(if (is_empty("sprite_prec_mean") || is_empty("sprite_prec_sd")) {
+      sprintf(paste("Enter the decimals to which the means and SDs are reported",
+                    "(at least %d and %d)."), need[["mean"]], need[["sd"]])
+    })
   }
 
   observe(shinyjs::toggle("sprite_prec_box", condition = !is.null(s2d_sprite_needed(targets()))))
   observeEvent(targets(), check(table_edit = TRUE))
   observeEvent(list(input$sprite_prec_mean, input$sprite_prec_sd),
-               check(table_edit = FALSE), ignoreInit = TRUE)
+               check(table_edit = FALSE), ignoreInit = TRUE, ignoreNULL = FALSE)
 
   reactive({
-    if (is.null(s2d_sprite_needed(targets()))) NULL
-    else c(input$sprite_prec_mean, input$sprite_prec_sd)
+    tg <- targets()
+    if (!any(as.logical(tg$integer) %in% TRUE)) {
+      NULL
+    } else if (is.null(s2d_sprite_needed(tg))) {
+      # only binary integer variables: sprite_prec is required by the functions
+      # but not used; pass their default
+      c(2, 2)
+    } else {
+      c(input$sprite_prec_mean, input$sprite_prec_sd)
+    }
   })
 }
 

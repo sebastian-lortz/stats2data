@@ -56,6 +56,14 @@ test_that("s2d_sprite_needed uses the integer variables only", {
   expect_null(s2d_sprite_needed(tg))
 })
 
+test_that("s2d_sprite_needed ignores binary integer variables", {
+  tg <- data.frame(target_mean = c(0.274, 3.5), target_sd = c(0.45, 1.25),
+                   range_min = c(0, 1), range_max = c(1, 7), integer = TRUE)
+  expect_identical(s2d_sprite_needed(tg), c(mean = 1L, sd = 2L))
+  tg$range_max[2] <- 2
+  expect_null(s2d_sprite_needed(tg))
+})
+
 test_that("s2d_sprite_prec_ok blocks decimals below the table decimals", {
   tg <- data.frame(target_mean = 10.53, target_sd = 7.8, integer = TRUE)
   expect_true(with_mock_session(s2d_sprite_prec_ok(c(2, 1), tg)))
